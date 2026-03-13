@@ -1,0 +1,73 @@
+# English-Albanian Translation Task (SETIMES corpus, Moses format)
+# Evaluates LLMs on EN → SQ translation using the OPUS SETIMES v2 parallel corpus.
+#
+# SETUP: Before running, convert Moses files to JSONL:
+#   cd lm_eval/tasks/english-albanian-translation
+#   python utils.py data/
+# This creates data/train.jsonl, data/validation.jsonl, data/test.jsonl
+
+task: english-albanian-translation
+task_alias: "EN → SQ Translation (SETIMES)"
+
+# ── Dataset ──────────────────────────────────────────────────────────────────
+# Load pre-converted JSONL files (no custom loading script needed).
+# Update the paths below if your data directory is different.
+dataset_path: json
+dataset_name: null
+dataset_kwargs:
+  data_files:
+    train: ./lm_eval/tasks/english-albanian-translation/data/train.jsonl
+    validation: ./lm_eval/tasks/english-albanian-translation/data/validation.jsonl
+    test: ./lm_eval/tasks/english-albanian-translation/data/test.jsonl
+
+# ── Splits ───────────────────────────────────────────────────────────────────
+training_split: train
+validation_split: validation
+test_split: test
+fewshot_split: train
+
+# ── Preprocessing ────────────────────────────────────────────────────────────
+process_docs: !function utils.process_docs
+
+# ── Prompt ───────────────────────────────────────────────────────────────────
+doc_to_text: "Translate the following English text to Albanian.\n\nEnglish: {{en}}\nAlbanian:"
+doc_to_target: "{{sq}}"
+target_delimiter: " "
+
+# ── Generation settings ──────────────────────────────────────────────────────
+output_type: generate_until
+generation_kwargs:
+  until:
+    - "\n\n"
+    - "\nEnglish:"
+    - "\nTranslate"
+  do_sample: false
+  max_gen_toks: 512
+
+# ── Few-shot ─────────────────────────────────────────────────────────────────
+num_fewshot: 5
+fewshot_delimiter: "\n\n"
+
+# ── Metrics ──────────────────────────────────────────────────────────────────
+metric_list:
+  - metric: bleu
+    aggregation: !function utils.bleu_agg
+    higher_is_better: true
+
+# ── Tags & metadata ─────────────────────────────────────────────────────────
+tag:
+  - translation
+  - multilingual
+  - albanian
+
+metadata:
+  version: 1.0
+  description: >
+    Evaluates English-to-Albanian translation quality on the OPUS SETIMES v2
+    parallel corpus (news domain). Uses sacrebleu corpus-level BLEU as the
+    primary metric. The dataset contains ~227k sentence pairs from Southeast
+    European news articles.
+  source: "http://opus.nlpl.eu/SETIMES-v2.php"
+  citation: >
+    Tiedemann, J. (2012). Parallel Data, Tools and Interfaces in OPUS.
+    In Proceedings of LREC 2012.

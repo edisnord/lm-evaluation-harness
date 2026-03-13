@@ -29,6 +29,8 @@ MODEL_MAPPING = {
     "dummy": "lm_eval.models.dummy:DummyLM",
     "ggml": "lm_eval.models.gguf:GGUFLM",
     "gguf": "lm_eval.models.gguf:GGUFLM",
+    "google-genai": "lm_eval.models.google_genai:GoogleGenAI",
+    "google-genai-chat": "lm_eval.models.google_genai:GoogleGenAIChat",
     "hf": "lm_eval.models.huggingface:HFLM",
     "hf-audiolm-qwen": "lm_eval.models.hf_audiolm:HFAudioLM",
     "hf-auto": "lm_eval.models.huggingface:HFLM",
