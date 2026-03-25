@@ -110,9 +110,18 @@ class LocalCompletionsAPI(TemplateAPI):
                 sorted(out["choices"], key=itemgetter("index")), ctxlens
             ):
                 assert ctxlen > 0, "Context length must be greater than 0"
-                logprobs = sum(choice["logprobs"]["token_logprobs"][ctxlen:-1])
-                tokens_logprobs = choice["logprobs"]["token_logprobs"][ctxlen:-1]
-                top_logprobs = choice["logprobs"]["top_logprobs"][ctxlen:-1]
+                lp_data = choice["logprobs"]
+                # llama.cpp returns logprobs in chat-style format
+                if "token_logprobs" not in lp_data and "content" in lp_data:
+                    lp_data["token_logprobs"] = [t["logprob"] for t in lp_data["content"]]
+                    lp_data["top_logprobs"] = [
+                        {t["token"]: t["logprob"] for t in entry["top_logprobs"]}
+                        if entry.get("top_logprobs") else {}
+                        for entry in lp_data["content"]
+                    ]
+                logprobs = sum(lp_data["token_logprobs"][ctxlen:-1])
+                tokens_logprobs = lp_data["token_logprobs"][ctxlen:-1]
+                top_logprobs = lp_data["top_logprobs"][ctxlen:-1]
                 is_greedy = True
                 for tok, top in zip(tokens_logprobs, top_logprobs):
                     if tok != max(top.values()):
@@ -120,7 +129,7 @@ class LocalCompletionsAPI(TemplateAPI):
                         break
                 res.append((logprobs, is_greedy))
         return res
-
+    
     @staticmethod
     def parse_generations(outputs: Union[Dict, List[Dict]], **kwargs) -> List[str]:
         res = []
